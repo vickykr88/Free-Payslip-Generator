@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <title>Free Bulk Payslip Generator | Create Salary Slips Instantly</title>
+    <meta name="description" content="Generate professional bulk payslips instantly from Excel data. Calculate PF, ESIC, Tax, and Overtime automatically. 100% free and secure client-side processing.">
+    <meta name="keywords" content="bulk payslip generator, salary slip maker, free payslip generator, excel to payslip pdf, payroll software free, online salary slip, automate payslip">
+    <meta name="author" content="Vicky Kumar">
+    <meta name="robots" content="index, follow">
+    
+    <meta property="og:title" content="Advanced Bulk Payslip Generator Pro">
+    <meta property="og:description" content="Generate hundreds of professional payslips in seconds directly from an Excel sheet. No server, 100% secure.">
+    <meta property="og:type" content="website">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f0f4f8; padding: 20px; color: #333; margin: 0; }
+        .container { max-width: 950px; margin: auto; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 5px 15px rgba(0,0,0,0.08); box-sizing: border-box; }
+        h2 { color: #2c3e50; text-align: center; margin-bottom: 20px; font-size: 24px; }
+        
+        /* Input & Controls - RESPONSIVE FLEX */
+        .controls-row { display: flex; gap: 20px; margin-bottom: 20px; flex-wrap: wrap; }
+        .input-group { flex: 1; min-width: 250px; }
+        .input-group label { font-weight: bold; color: #2c3e50; display: block; margin-bottom: 8px; font-size: 15px; }
+        .input-group input, .input-group select { width: 100%; padding: 12px; border: 1px solid #bdc3c7; border-radius: 6px; font-size: 15px; box-sizing: border-box; transition: 0.3s; }
+        .input-group input:focus, .input-group select:focus { border-color: #3498db; outline: none; box-shadow: 0 0 5px rgba(52, 152, 219, 0.3); }
+
+        /* Format Preview Table */
+        .format-preview { background: #e8f8f5; padding: 15px; border-radius: 8px; margin-bottom: 20px; border-left: 5px solid #1abc9c; overflow-x: auto;}
+        .format-preview p { margin-top: 0; color: #16a085; font-size: 14px; line-height: 1.5; }
+        .sample-table { width: 100%; border-collapse: collapse; background: white; font-size: 13px; text-align: left; white-space: nowrap; margin-top: 10px; }
+        .sample-table th, .sample-table td { border: 1px solid #ddd; padding: 8px; }
+        .sample-table th { background: #34495e; color: white; }
+
+        .hidden { display: none; }
+
+        .upload-section { border: 2px dashed #3498db; padding: 30px; text-align: center; cursor: pointer; margin-bottom: 20px; background: #fdfdfd; transition: 0.3s; border-radius: 8px; }
+        .upload-section:hover { background: #ebf5fb; }
+        
+        /* Button Group - RESPONSIVE FLEX */
+        .btn-group { display: flex; gap: 15px; margin-bottom: 20px; flex-wrap: wrap; }
+        button { color: white; border: none; padding: 14px 20px; cursor: pointer; border-radius: 6px; font-size: 16px; width: 100%; font-weight: bold; transition: 0.3s; flex: 1; min-width: 200px; box-sizing: border-box; }
+        #download-template-btn { background: #2980b9; }
+        #download-template-btn:hover { background: #2471a3; }
+        #generate-btn { background: #27ae60; }
+        #generate-btn:disabled { background: #95a5a6; cursor: not-allowed; }
+        #reset-btn { background: #e74c3c; flex: 0.3; min-width: 120px; }
+        
+        /* --- PROFESSIONAL PAYSLIP TEMPLATE (Hidden) --- */
+        /* Note: Fixed width ensures PDF looks exactly like A4 paper regardless of screen size */
+        #payslip-wrapper { position: absolute; left: -9999px; top: 0; overflow: hidden; }
+        #payslip-template { width: 800px; padding: 40px; border: 1px solid #ccc; background: white; font-family: Arial, sans-serif; color: #000; box-sizing: border-box; }
+        
+        .header { text-align: center; border-bottom: 2px solid #2c3e50; padding-bottom: 15px; margin-bottom: 20px; }
+        .header h1 { margin: 0; font-size: 28px; color: #2c3e50; text-transform: uppercase; letter-spacing: 1px; }
+        .header p { margin: 5px 0 0 0; font-size: 16px; color: #555; }
+        
+        .emp-details { width: 100%; margin-bottom: 20px; font-size: 14px; border-collapse: collapse; }
+        .emp-details td { padding: 6px; }
+        
+        .salary-table { width: 100%; border-collapse: collapse; margin-bottom: 20px; font-size: 14px; }
+        .salary-table th, .salary-table td { border: 1px solid #bdc3c7; padding: 10px; }
+        .salary-table th { background: #ecf0f1; text-align: left; width: 25%; }
+        
+        .net-pay-box { background: #ecf0f1; padding: 15px; text-align: right; font-size: 18px; font-weight: bold; border: 1px solid #bdc3c7; margin-bottom: 40px; }
+        
+        .signatures { display: flex; justify-content: space-between; margin-top: 50px; font-size: 14px; }
+        .sig-line { border-top: 1px solid #000; width: 200px; text-align: center; padding-top: 5px; }
+
+        /* Media Queries for Mobile & Tablets */
+        @media (max-width: 768px) {
+            body { padding: 10px; }
+            .container { padding: 20px; }
+            h2 { font-size: 20px; }
+            .controls-row { flex-direction: column; gap: 15px; }
+            .input-group { min-width: 100%; }
+            .btn-group { flex-direction: column; gap: 10px; }
+            button, #reset-btn { width: 100%; flex: auto; }
+            .upload-section p { font-size: 16px !important; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>🏢 Bulk Payslip Generator Pro</h2>
+    
+    <div class="controls-row">
+        <div class="input-group">
+            <label for="company-name-input">Company Name</label>
+            <input type="text" id="company-name-input" placeholder="e.g., TECH SOLUTION PVT LTD" />
+        </div>
+        <div class="input-group">
+            <label for="format-selector">Payslip Format</label>
+            <select id="format-selector">
+                <option value="with_pf">With PF & ESIC Format</option>
+                <option value="without_pf">Without PF & ESIC Format</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="format-preview">
+        <p><strong>💡 Instructions:</strong> <br>
+        1. <strong>WorkedDays:</strong> Enter the total number of days worked by the employee (e.g., 28, 30). <br>
+        2. <strong>OT_Amount:</strong> Enter the exact Overtime amount in rupees (e.g., 1500). The system will directly add this to the Earnings. <br>
+        3. Enter '0' for any allowance or deduction that is not applicable.</p>
+        
+        <table class="sample-table" id="preview-table-with">
+            <tr>
+                <th>EmpID</th><th>Name</th><th>Designation</th><th>Month</th>
+                <th style="color:#2980b9">WorkedDays</th><th>BasicPay</th><th>HRA</th><th>OtherAllowances</th>
+                <th style="color:#27ae60">OT_Amount</th><th style="color:#e74c3c">PF</th><th style="color:#e74c3c">ESIC</th><th>Tax</th><th>OtherDeductions</th>
+            </tr>
+            <tr>
+                <td>EMP-101</td><td>Rahul Gupta</td><td>Software Engineer</td><td>March 2026</td>
+                <td>28</td><td>30000</td><td>15000</td><td>5000</td>
+                <td>1500</td><td>1800</td><td>350</td><td>2000</td><td>0</td>
+            </tr>
+        </table>
+
+        <table class="sample-table hidden" id="preview-table-without">
+            <tr>
+                <th>EmpID</th><th>Name</th><th>Designation</th><th>Month</th>
+                <th style="color:#2980b9">WorkedDays</th><th>BasicPay</th><th>HRA</th><th>OtherAllowances</th>
+                <th style="color:#27ae60">OT_Amount</th><th>Tax</th><th>OtherDeductions</th>
+            </tr>
+            <tr>
+                <td>EMP-102</td><td>Priya Sharma</td><td>HR Manager</td><td>March 2026</td>
+                <td>30</td><td>40000</td><td>20000</td><td>2000</td>
+                <td>2000</td><td>3500</td><td>0</td>
+            </tr>
+        </table>
+    </div>
+
+    <div class="btn-group">
+        <button id="download-template-btn">📥 1. Download Selected Excel Format</button>
+    </div>
+
+    <div class="upload-section" onclick="document.getElementById('excel-file').click()">
+        <input type="file" id="excel-file" accept=".xlsx, .xls, .csv" style="display: none;" />
+        <p style="font-size: 18px; color: #2980b9; margin: 0;"><strong>📁 2. Click Here to Upload Filled Excel File</strong></p>
+    </div>
+    
+    <div class="btn-group">
+        <button id="generate-btn" disabled>⚙️ 3. Generate & Download PDFs</button>
+        <button id="reset-btn" onclick="location.reload()">🔄 Reset</button>
+    </div>
+    
+    <p id="status-msg" style="text-align: center; font-weight: bold; font-size: 16px;"></p>
+</div>
+
+<div id="payslip-wrapper">
+    <div id="payslip-template">
+        <div class="header">
+            <h1 id="slip-company-name">YOUR COMPANY PVT LTD</h1>
+            <p>Salary Slip for the month of <strong id="slip-month"></strong></p>
+        </div>
+        
+        <table class="emp-details">
+            <tr>
+                <td><strong>Employee Name:</strong></td><td id="slip-name"></td>
+                <td><strong>Employee ID:</strong></td><td id="slip-id"></td>
+            </tr>
+            <tr>
+                <td><strong>Designation:</strong></td><td id="slip-desig"></td>
+                <td><strong>Paid Days:</strong></td><td id="slip-paid-days">30</td>
+            </tr>
+        </table>
+        
+        <table class="salary-table">
+            <thead>
+                <tr>
+                    <th>EARNINGS</th><th>AMOUNT (₹)</th>
+                    <th>DEDUCTIONS</th><th>AMOUNT (₹)</th>
+                </tr>
+            </thead>
+            <tbody id="salary-tbody">
+            </tbody>
+            <tfoot>
+                <tr style="font-weight: bold; background: #fafafa;">
+                    <td>Gross Earnings</td><td id="slip-total-earn">0</td>
+                    <td>Total Deductions</td><td id="slip-total-deduct">0</td>
+                </tr>
+            </tfoot>
+        </table>
+        
+        <div class="net-pay-box">
+            Net Payable Salary: ₹ <span id="slip-net">0</span>
+        </div>
+        
+        <div class="signatures">
+            <div class="sig-line">Employee Signature</div>
+            <div class="sig-line">Authorized Signatory</div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let excelData = [];
+    const fileInput = document.getElementById('excel-file');
+    const generateBtn = document.getElementById('generate-btn');
+    const statusMsg = document.getElementById('status-msg');
+    const downloadTemplateBtn = document.getElementById('download-template-btn');
+    const companyNameInput = document.getElementById('company-name-input');
+    const formatSelector = document.getElementById('format-selector');
+
+    const tableWith = document.getElementById('preview-table-with');
+    const tableWithout = document.getElementById('preview-table-without');
+
+    // UI Toggle
+    formatSelector.addEventListener('change', (e) => {
+        if(e.target.value === 'with_pf') {
+            tableWith.classList.remove('hidden');
+            tableWithout.classList.add('hidden');
+        } else {
+            tableWith.classList.add('hidden');
+            tableWithout.classList.remove('hidden');
+        }
+    });
+
+    const getNum = (val) => {
+        if(typeof val === 'string') val = val.replace(/,/g, '');
+        const num = parseFloat(val);
+        return isNaN(num) ? 0 : num;
+    };
+
+    // 1. Download Selected Format
+    downloadTemplateBtn.addEventListener('click', () => {
+        try {
+            let wsData = [];
+            let fileName = "";
+
+            if(formatSelector.value === 'with_pf') {
+                wsData = [
+                    ["EmpID", "Name", "Designation", "Month", "WorkedDays", "BasicPay", "HRA", "OtherAllowances", "OT_Amount", "PF", "ESIC", "Tax", "OtherDeductions"], 
+                    ["EMP-101", "Rahul Gupta", "Software Engineer", "March 2026", "28", "30000", "15000", "5000", "1500", "1800", "350", "2000", "0"]
+                ];
+                fileName = "Format_With_PF_ESIC.xlsx";
+            } else {
+                wsData = [
+                    ["EmpID", "Name", "Designation", "Month", "WorkedDays", "BasicPay", "HRA", "OtherAllowances", "OT_Amount", "Tax", "OtherDeductions"], 
+                    ["EMP-102", "Priya Sharma", "HR Manager", "March 2026", "30", "40000", "20000", "2000", "2000", "3500", "0"]
+                ];
+                fileName = "Format_Without_PF_ESIC.xlsx";
+            }
+
+            const ws = XLSX.utils.aoa_to_sheet(wsData);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Format");
+            XLSX.writeFile(wb, fileName);
+        } catch (error) {
+            alert("Error downloading file.");
+        }
+    });
+
+    // 2. Read Excel File 
+    fileInput.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if(!file) return;
+
+        statusMsg.style.color = "#d35400";
+        statusMsg.innerText = "⏳ Reading Excel File...";
+
+        const reader = new FileReader();
+        reader.onload = (event) => {
+            try {
+                const data = new Uint8Array(event.target.result);
+                const workbook = XLSX.read(data, { type: 'array', cellDates: true });
+                const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                
+                const rawData = XLSX.utils.sheet_to_json(firstSheet, { defval: "0" }); 
+                
+                if(rawData.length === 0) throw new Error("Excel sheet is empty!");
+
+                excelData = rawData.map(row => {
+                    let cleanRow = {};
+                    for(let key in row) cleanRow[key.trim()] = row[key];
+                    return cleanRow;
+                });
+
+                if(excelData[0].Name === undefined) {
+                    statusMsg.style.color = "red";
+                    statusMsg.innerText = "❌ Error: Invalid format! Download sample format again.";
+                    generateBtn.disabled = true;
+                    return;
+                }
+
+                statusMsg.style.color = "#27ae60";
+                statusMsg.innerText = `✅ Success: ${excelData.length} records ready! Click Generate.`;
+                generateBtn.disabled = false;
+            } catch (err) {
+                statusMsg.style.color = "red";
+                statusMsg.innerText = "❌ Error reading file. Make sure the format is correct.";
+                console.error(err);
+            }
+        };
+        reader.readAsArrayBuffer(file);
+    });
+
+    // 3. Generate PDF
+    generateBtn.addEventListener('click', async () => {
+        const { jsPDF } = window.jspdf;
+        generateBtn.disabled = true;
+        statusMsg.style.color = "#2980b9";
+        statusMsg.innerText = "⚙️ Creating PDFs... Please wait (Do not close tab)";
+
+        const customCompanyName = companyNameInput.value.trim() || "YOUR COMPANY PVT LTD";
+        const isWithPF = formatSelector.value === 'with_pf';
+
+        try {
+            for (let i = 0; i < excelData.length; i++) {
+                const emp = excelData[i];
+                if(!emp.Name || emp.Name === "0") continue; 
+
+                // --- BULLETPROOF MONTH CONVERTER (WITH TIMEZONE FIX) ---
+                let finalDisplayMonth = emp.Month;
+                
+                if (finalDisplayMonth instanceof Date) {
+                    finalDisplayMonth.setHours(finalDisplayMonth.getHours() + 12);
+                    const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+                    finalDisplayMonth = `${monthNames[finalDisplayMonth.getMonth()]} ${finalDisplayMonth.getFullYear()}`;
+                } else if (!isNaN(finalDisplayMonth) && Number(finalDisplayMonth) > 20000) {
+                    const excelDateValue = Number(finalDisplayMonth);
+                    const jsDate = new Date(Math.round((excelDateValue - 25569) * 86400 * 1000));
+                    jsDate.setHours(jsDate.getHours() + 12); 
+                    const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+                    finalDisplayMonth = `${monthNames[jsDate.getMonth()]} ${jsDate.getFullYear()}`;
+                } else if (!finalDisplayMonth || finalDisplayMonth === "0") {
+                    finalDisplayMonth = "Current Month";
+                }
+
+                // Basic details
+                const workedDays = emp.WorkedDays && emp.WorkedDays !== "0" ? emp.WorkedDays : "30";
+                
+                // Earnings
+                const basic = getNum(emp.BasicPay);
+                const hra = getNum(emp.HRA);
+                const allowance = getNum(emp.OtherAllowances);
+                const otAmount = getNum(emp.OT_Amount); 
+
+                // Deductions
+                const pf = isWithPF ? getNum(emp.PF) : 0;
+                const esic = isWithPF ? getNum(emp.ESIC) : 0;
+                const tax = getNum(emp.Tax);
+                const otherDed = getNum(emp.OtherDeductions);
+
+                // Total Math
+                const totalEarn = basic + hra + allowance + otAmount;
+                const totalDeduct = pf + esic + tax + otherDed;
+                const netPay = totalEarn - totalDeduct;
+
+                // Inject Details
+                document.getElementById('slip-company-name').innerText = customCompanyName.toUpperCase();
+                document.getElementById('slip-name').innerText = emp.Name || '-';
+                document.getElementById('slip-id').innerText = emp.EmpID && emp.EmpID !== "0" ? emp.EmpID : '-';
+                document.getElementById('slip-desig').innerText = emp.Designation && emp.Designation !== "0" ? emp.Designation : '-';
+                document.getElementById('slip-month').innerText = finalDisplayMonth; 
+                document.getElementById('slip-paid-days').innerText = workedDays;
+
+                // Build Table Rows dynamically
+                const tbody = document.getElementById('salary-tbody');
+                tbody.innerHTML = ''; 
+
+                const earningsList = [
+                    { label: 'Basic Pay', val: basic },
+                    { label: 'House Rent Allowance (HRA)', val: hra },
+                    { label: 'Other Allowances', val: allowance }
+                ];
+                
+                if(otAmount > 0) {
+                    earningsList.push({ label: `Overtime`, val: otAmount });
+                }
+
+                let deductionsList = [];
+                if(isWithPF) {
+                    deductionsList.push({ label: 'Provident Fund (PF)', val: pf });
+                    deductionsList.push({ label: 'ESIC', val: esic });
+                }
+                deductionsList.push({ label: 'TDS / Tax', val: tax });
+                deductionsList.push({ label: 'Other Deductions', val: otherDed });
+
+                const maxRows = Math.max(earningsList.length, deductionsList.length);
+
+                for(let j = 0; j < maxRows; j++) {
+                    let eCol1 = earningsList[j] ? earningsList[j].label : '';
+                    let eCol2 = earningsList[j] && earningsList[j].val !== 0 ? earningsList[j].val.toLocaleString('en-IN') : (earningsList[j] ? '0' : '');
+                    let dCol1 = deductionsList[j] ? deductionsList[j].label : '';
+                    let dCol2 = deductionsList[j] && deductionsList[j].val !== 0 ? deductionsList[j].val.toLocaleString('en-IN') : (deductionsList[j] ? '0' : '');
+
+                    tbody.innerHTML += `
+                        <tr>
+                            <td>${eCol1}</td><td>${eCol2}</td>
+                            <td>${dCol1}</td><td>${dCol2}</td>
+                        </tr>
+                    `;
+                }
+
+                // Inject Totals
+                document.getElementById('slip-total-earn').innerText = totalEarn.toLocaleString('en-IN');
+                document.getElementById('slip-total-deduct').innerText = totalDeduct.toLocaleString('en-IN');
+                document.getElementById('slip-net').innerText = netPay.toLocaleString('en-IN');
+
+                await new Promise(r => setTimeout(r, 150)); 
+
+                const template = document.getElementById('payslip-template');
+                const canvas = await html2canvas(template, { scale: 2, useCORS: true });
+                const imgData = canvas.toDataURL('image/png');
+
+                const pdf = new jsPDF('p', 'mm', 'a4');
+                const imgProps = pdf.getImageProperties(imgData);
+                const pdfWidth = pdf.internal.pageSize.getWidth();
+                const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
+                
+                pdf.addImage(imgData, 'PNG', 0, 10, pdfWidth, pdfHeight);
+                
+                const safeName = emp.Name ? String(emp.Name).replace(/[^a-zA-Z0-9]/g, '_') : `Employee_${i+1}`;
+                pdf.save(`Payslip_${safeName}.pdf`);
+            }
+            
+            statusMsg.style.color = "#27ae60";
+            statusMsg.innerText = "🎉 Done! All payslips downloaded successfully.";
+            alert("Success! All PDFs generated.");
+        } catch(err) {
+            statusMsg.style.color = "red";
+            statusMsg.innerText = "❌ Error generating PDFs.";
+            console.error(err);
+        } finally {
+            generateBtn.disabled = false;
+        }
+    });
+</script>
+
+</body>
+</html>
